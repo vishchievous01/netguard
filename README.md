@@ -13,6 +13,29 @@ The project was created to explore how a web-based security application can inte
 
 ---
 
+## Trace one monitoring cycle
+
+Start with the [service loop](scripts/runner.py). It restores bans at startup, then runs scheduled tasks, checks expired bans and sleeps for 60 seconds. Task duration adds to the interval.
+
+```mermaid
+flowchart TD
+    A[Start service] --> B[Restore bans]
+    B --> C[Run tasks]
+    C --> D[Check expired bans]
+    D --> E[Wait 60 seconds]
+    E --> C
+```
+
+The [task manager](scripts/task_manager.py) registers both a sample task and the [SSH monitor](scripts/modules/ssh_monitor.py). A successful sample task alone does not verify SSH monitoring.
+
+| Observation | Next check |
+| --- | --- |
+| Service starts but no SSH events appear | Compare the monitored log source and read permissions with your distribution's logging configuration. |
+| Alert appears but access is unchanged | Check the response decision and [ban controller](backend/security/ban_controller.py) separately from detection. |
+| A block persists beyond its expected expiry | Confirm the loop reached expiry processing and compare stored state with the firewall. |
+
+Use an isolated VM with console access for firewall tests. Keep a recovery path independent of the SSH session being tested.
+
 ## Project Focus
 
 **Security Monitoring → Investigation → Containment → Firewall Management**
